@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>公開編：Next.js Webアプリ デプロイガイド</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reset.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/theme/night.min.css" id="theme">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/plugin/highlight/monokai.min.css">
+  
+  <style>
+    /* 1360x768の広い画面に合わせて、ベースのフォントサイズを調整 */
+    .reveal {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+      font-size: 36px; 
+    }
+    .reveal h1, .reveal h2, .reveal h3 {
+      font-family: inherit;
+      text-transform: none;
+      font-weight: bold;
+    }
+    .reveal h2 { font-size: 2em; }
+    .reveal h3 { font-size: 1.5em; margin-bottom: 30px; }
+    
+    .reveal p, .reveal li {
+      font-size: 0.95em; 
+      line-height: 1.6;
+    }
+    .reveal pre code {
+      font-size: 0.85em; 
+      padding: 20px;
+      border-radius: 12px;
+    }
+    .accent {
+      color: #ffcc00;
+    }
+    .box {
+      background: rgba(255,255,255,0.05);
+      padding: 25px;
+      border-radius: 12px;
+    }
+    .box-highlight {
+      background: rgba(255,204,0,0.1);
+      padding: 20px;
+      border-radius: 12px;
+    }
+    .step-box {
+      background: rgba(255,255,255,0.05);
+      padding: 20px 30px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- スライド 1: タイトル -->
+      <section>
+        <h3 style="color: #f38020; margin-bottom: 10px;">公開編</h3>
+        <h2>Webアプリを世界へ届けよう！</h2>
+        <p style="margin-top: 50px; color: #aaa;">GitHub と Cloudflare を使ったデプロイ手順</p>
+      </section>
+
+      <!-- スライド 2: デプロイの全体像 -->
+      <section>
+        <h3>🗺️ 公開（デプロイ）の全体像</h3>
+        <p style="margin-bottom: 40px;">あなたのPCにあるアプリ（ディレクトリ）を、インターネット上に公開する流れです。</p>
+        
+        <div style="display: flex; align-items: center; justify-content: center; gap: 20px;">
+          <div class="box" style="flex: 1; text-align: center; border: 2px solid #4CAF50;">
+            <div style="font-size: 2em; margin-bottom: 10px;">💻</div>
+            <strong style="color: #4CAF50;">あなたのPC</strong><br>
+            <span style="font-size: 0.75em; color: #ccc;">完成したコード一式</span>
+          </div>
+          <div style="color: #fff; font-size: 1.5em;">⇆</div>
+          <div class="box" style="flex: 1; text-align: center; border: 2px solid #fff;">
+            <div style="font-size: 2em; margin-bottom: 10px;">🐙</div>
+            <strong style="color: #fff;">GitHub</strong><br>
+            <span style="font-size: 0.75em; color: #ccc;">コードの保管庫</span>
+          </div>
+          <div style="color: #f38020; font-size: 1.5em;">➔</div>
+          <div class="box" style="flex: 1; text-align: center; border: 2px solid #f38020;">
+            <div style="font-size: 2em; margin-bottom: 10px;">☁️</div>
+            <strong style="color: #f38020;">Cloudflare</strong><br>
+            <span style="font-size: 0.75em; color: #ccc;">全世界へ配信するサーバー</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- スライド 3: STEP1 GitHubへプッシュ -->
+      <section>
+        <h3>🐙 STEP 1: GitHubにアップロード</h3>
+        <p style="font-size: 0.8em; margin-bottom: 15px;">GitHub上で空のリポジトリを作成した後、VS Codeのターミナルで実行します。</p>
+        
+        <pre><code class="bash" data-trim>
+          # 1. すでに git init している場合は飛ばしてOK
+          git init 
+
+          # 2. 全ファイルを準備
+          git add .
+
+          # 3. 最初のセーブ
+          git commit -m "Initial commit"
+
+          # 4. メインブランチに設定
+          git branch -M main
+
+          # 5. GitHubのURLと紐付け（リポジトリURLをコピペして.gitを追加する）
+          git remote add origin https://github.com/アカウント名/リポジトリ名.git
+
+          # 6. アップロード！
+          git push -u origin main
+        </code></pre>
+      </section>
+
+      <!-- スライド 4: STEP2 Cloudflare連携 -->
+      <section>
+        <h3>☁️ STEP 2: Cloudflare Pagesと連携</h3>
+        <p>次に Cloudflare にログインし、GitHubの保管庫と繋ぎます。</p>
+        
+        <div style="text-align: left; width: 90%; margin: 30px auto 0;">
+          <div class="step-box" style="border-left: 8px solid #f38020;">
+            <strong style="color: #f38020; font-size: 1.1em;">1. Pages プロジェクトの作成</strong><br>
+            <span style="font-size: 0.8em;">ダッシュボードから「Account home」>「+Add」（右上青ボタン）>（プルダウンから）「Pages」を選択。</span>
+          </div>
+          
+          <div class="step-box" style="border-left: 8px solid #fff;">
+            <strong style="color: #fff; font-size: 1.1em;">2. Gitに接続</strong><br>
+            <span style="font-size: 0.8em;">「Import an existing Git repository」ボタンを押し、GitHubアカウントを認証します。</span>
+          </div>
+
+          <div class="step-box" style="border-left: 8px solid #4CAF50;">
+            <strong style="color: #4CAF50; font-size: 1.1em;">3. リポジトリの選択</strong><br>
+            <span style="font-size: 0.8em;">先ほどコードをプッシュしたリポジトリを選択して「設定の開始」へ！</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ★修正 スライド 5: STEP3 ビルド設定と環境変数 (nodejs_compat追加) -->
+      <section>
+        <h3 style="margin-bottom: 20px;">⚙️ STEP 3: ビルド設定（超重要）</h3>
+        <p style="font-size: 0.85em; margin-bottom: 20px;">サーバー上でNext.jsを正常に動かすための必須設定です。</p>
+        
+        <div style="display: flex; gap: 20px; text-align: left;">
+          
+          <!-- 左カラム：基本設定＆フラグ -->
+          <div class="box" style="flex: 1; padding: 20px;">
+            <p style="margin-top: 0; color: #00bcd4; font-weight: bold;">【1. フレームワーク設定】</p>
+            <ul style="font-size: 0.85em;">
+              <li>プリセット： <strong class="accent">Next.js</strong> を選択</li>
+            </ul>
+            
+            <p style="margin-top: 25px; color: #e91e63; font-weight: bold;">【2. 互換性フラグ (必須!)】</p>
+            <ul style="font-size: 0.85em;">
+              <li>「Compatibility flags」に以下を入力して保存します。<br>
+                <code style="color: #ffcc00; background: rgba(0,0,0,0.5); padding: 5px 10px; border-radius: 5px; display: inline-block; margin-top: 10px;">nodejs_compat</code>
+              </li>
+            </ul>
+          </div>
+          
+          <!-- 右カラム：環境変数 -->
+          <div class="box" style="flex: 1; padding: 20px;">
+            <p style="margin-top: 0; color: #ff9800; font-weight: bold;">【3. 環境変数の追加】</p>
+            <p style="font-size: 0.75em; margin-bottom: 10px;">「Variables and Secrets」にConvexを登録します。</p>
+            <ul style="font-size: 0.85em; margin: 0;">
+              <li>変数名： <code>NEXT_PUBLIC_CONVEX_URL</code> <br>値： <span style="color: #aaa;">(https://xxx.convex.cloud 等)</span></li>
+            </ul>
+            
+            <p style="font-size: 0.7em; margin-top: 25px; color: #ccc; border-top: 1px solid #555; padding-top: 15px;">
+              ※ 変数名：GEMINI_API_KEY 値：（あなたのAPIキー）はConvex側に登録済みのため、ここでの設定は不要です（が、しておいても問題ありません）。
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- スライド 6: STEP4 デプロイ実行 -->
+      <section>
+        <h3>🚀 STEP 4: デプロイ実行！</h3>
+        <p>準備が整ったら、一番下のボタンを押すだけです！</p>
+        
+        <div class="box-highlight" style="margin-top: 40px; text-align: center; padding: 40px;">
+          <h2 style="color: #ffcc00; margin: 0; font-size: 1.8em;">「保存してデプロイ」をクリック！</h2>
+        </div>
+        
+        <ul style="text-align: left; font-size: 0.9em; margin-top: 40px;">
+          <li>Cloudflareが自動的にコードを読み込み、Webサイトを組み立てます（ビルド）。</li>
+          <li>1〜2分待つと、<code class="accent">https://プロジェクト名.pages.dev</code> というURLが発行されます！</li>
+        </ul>
+        <div style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 8px; margin-top: 30px;">
+          <p style="margin: 0; font-size: 0.85em;">💡 <strong>POINT:</strong> 以降は、PCでコードを修正して <strong class="accent">GitHubにプッシュするたび</strong> に、<br>Cloudflareがそれを検知して <strong class="accent">自動でWebサイトを最新版に更新</strong> してくれます！</p>
+        </div>
+      </section>
+
+      <!-- スライド 7: STEP5 カスタムドメイン（DNS設定） -->
+      <section>
+        <h3>🌍 STEP 5: カスタムドメインの設定</h3>
+        <p>自分だけのオリジナルURL（ドメイン）を設定しましょう。</p>
+        
+        <div class="box" style="text-align: left; margin-top: 30px;">
+          <ol style="font-size: 0.9em; padding-left: 20px;">
+            <li>Workers & Pagesからプロジェクトを選択し、「Custom Domain」タブを開きます。</li>
+            <li style="margin-top: 15px;">取得済みのドメイン（例：<code>my-app.com</code>）を入力します。</li>
+            <li style="margin-top: 15px;">画面の指示に従い、DNSレコードが自動で追加されれば完了！</li>
+          </ol>
+        </div>
+        
+        
+      </section>
+
+      <!-- スライド 8: 完了！ -->
+      <section>
+        <h2 style="color: #4CAF50; font-size: 2.5em; text-shadow: 0 0 20px rgba(76,175,80,0.5);">🎉 祝・公開完了！ 🎉</h2>
+        
+        <p style="margin-top: 40px; font-size: 1.1em;">おめでとうございます！<br>あなたの作ったAIアプリが、世界中からアクセス可能になりました。</p>
+        
+        <div class="box" style="margin-top: 50px; display: inline-block;">
+          <p style="margin: 0; font-size: 0.9em;">
+            さっそくスマホや他のPCからURLにアクセスして、<br>
+            動作を確認してみましょう！<br>
+            <span style="color: #2196F3; font-weight: bold; display: block; margin-top: 15px;">SNSでシェアするのもお忘れなく！👍</span>
+          </p>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/plugin/highlight/highlight.min.js"></script>
+  <script>
+    Reveal.initialize({
+      width: 1360,
+      height: 768,
+      margin: 0.04,
+      
+      hash: true,
+      slideNumber: true,
+      transition: 'slide',
+      plugins:[ RevealHighlight ]
+    });
+  </script>
+</body>
+</html>

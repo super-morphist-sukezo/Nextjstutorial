@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>Next.js + Convex + Gemini Webアプリ制作ガイド</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reset.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/theme/night.min.css" id="theme">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/plugin/highlight/monokai.min.css">
+  
+  <style>
+    /* 1360x768の広い画面に合わせて、ベースのフォントサイズを調整 */
+    .reveal {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+      font-size: 36px; 
+    }
+    .reveal h1, .reveal h2, .reveal h3 {
+      font-family: inherit;
+      text-transform: none;
+      font-weight: bold;
+    }
+    .reveal h2 { font-size: 2em; }
+    .reveal h3 { font-size: 1.5em; margin-bottom: 30px; }
+    
+    .reveal p, .reveal li {
+      font-size: 0.95em; 
+      line-height: 1.6;
+    }
+    .reveal pre code {
+      font-size: 1.1em;
+      padding: 25px;
+      border-radius: 12px;
+    }
+    .accent {
+      color: #ffcc00;
+    }
+    /* レイアウト用のボックステーマ */
+    .box {
+      background: rgba(255,255,255,0.05);
+      padding: 25px;
+      border-radius: 12px;
+    }
+    .box-highlight {
+      background: rgba(255,204,0,0.1);
+      padding: 20px;
+      border-radius: 12px;
+    }
+    /* ステップ用の装飾 */
+    .step-box {
+      background: rgba(255,255,255,0.05);
+      padding: 20px 30px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- スライド 1: タイトル -->
+      <section>
+        <h2>Next.js + Convex +<br>Google Gemini SDK</h2>
+        <h3 style="color: #4CAF50;">Webアプリ制作ガイド</h3>
+        <p style="margin-top: 50px; color: #aaa;">環境構築からデプロイまでの完全マニュアル</p>
+      </section>
+
+      <!-- スライド 2: 準備 -->
+      <section>
+        <h3>🛠️ 事前準備</h3>
+        <div style="display: flex; gap: 50px; text-align: left; margin-top: 40px;">
+          <div style="flex: 1;" class="box">
+            <h4 style="color: #4CAF50; margin-top: 0;">開発に必要なもの</h4>
+            <ul>
+              <li><strong>Convex アカウント</strong><br><span style="font-size: 0.8em; color: #ccc;">（データベース用）</span></li>
+              <li style="margin-top: 15px;"><strong>Google AI Studio</strong><br><span style="font-size: 0.8em; color: #ccc;">（Gemini コード開発・API管理）</span></li>
+              <li style="margin-top: 15px;"><strong>Google Cloud</strong><br><span style="font-size: 0.8em; color: #ccc;">（API発行用プロジェクト）</span></li>
+            </ul>
+          </div>
+          <div style="flex: 1;" class="box">
+            <h4 style="color: #2196F3; margin-top: 0;">公開に必要なもの</h4>
+            <ul>
+              <li><strong>GitHub アカウント</strong><br><span style="font-size: 0.8em; color: #ccc;">（ディレクトリ一式のアップロード）</span></li>
+              <li style="margin-top: 15px;"><strong>Cloudflare アカウント</strong><br><span style="font-size: 0.8em; color: #ccc;">（デプロイ、ドメイン購入・管理）</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- スライド 3: ターミナルの準備 -->
+      <section>
+        <h3>💻 コマンド入力の準備</h3>
+        <p>これからの作業は、PCに命令を出す「黒い画面」で行います。</p>
+        
+        <div style="display: flex; gap: 40px; text-align: left; margin-top: 40px;">
+          <div style="flex: 1;" class="box">
+            <h4 style="color: #00bcd4; margin-top: 0;">🪟 Windows の場合</h4>
+            <p><strong>PowerShell</strong> または <strong>コマンドプロンプト</strong></p>
+            <p style="color: #aaa; font-size: 0.8em;">（スタートメニューから検索して開きます）</p>
+          </div>
+          <div style="flex: 1;" class="box">
+            <h4 style="color: #ff9800; margin-top: 0;">🍎 Mac の場合</h4>
+            <p><strong>ターミナル</strong></p>
+            <p style="color: #aaa; font-size: 0.8em;">（Spotlight検索で「ターミナル」と探します）</p>
+          </div>
+        </div>
+        
+        <div class="box-highlight" style="margin-top: 30px;">
+          <p style="margin: 0; font-size: 0.9em; color: #ffcc00;">
+            💡 <strong>おすすめ：</strong> VS Code などのエディタをお使いの場合は、<br>エディタ画面内の「ターミナル」メニューを使うのが最も便利です！
+          </p>
+        </div>
+      </section>
+
+      <!-- スライド 4: ステップ0 (Node.js) -->
+      <section>
+        <h3>🟢 ステップ0: Node.js の準備</h3>
+        <p style="text-align: left; margin-bottom: 15px; color: #aaa;">なぜ Node.js が必要なの？</p>
+        <ul style="text-align: left; font-size: 0.9em; margin-bottom: 30px; line-height: 1.5;">
+          <li><strong class="accent">① ローカルでの開発・運用：</strong><br>自分のPC上でアプリを動かし、開発を進めるため。</li>
+          <li style="margin-top: 15px;"><strong class="accent">② サーバー環境の再現検証：</strong><br>最終的に設置するサーバー（Cloudflare等）での動作を、<br>手元で正確にシミュレーションするため。</li>
+        </ul>
+        
+        <pre><code class="bash" data-trim>
+          node -v
+        </code></pre>
+        
+        <ul style="text-align: left; font-size: 0.85em; margin-top: 20px;">
+          <li>ターミナルで実行し、バージョンが出れば準備OKです！</li>
+          <li>未インストールの場合は <a href="https://nodejs.org/ja/download" target="_blank" style="color: #4CAF50;">公式サイト</a> からダウンロードします。</li>
+        </ul>
+      </section>
+
+      <!-- スライド 5: ステップ1 -->
+      <section>
+        <h3>⚛️ ステップ1: プロジェクト作成</h3>
+        <p>ベースとなる Next.js プロジェクトを作成します。<br>以下のコマンドを実行してください。</p>
+        <pre><code class="bash" data-trim>
+          npx create-next-app@latest FOLDERNAME \
+            --typescript \
+            --tailwind \
+            --eslint \
+            --app \
+            --src-dir \
+            --import-alias "@/*"
+        </code></pre>
+        <div class="box-highlight" style="margin-top: 30px;">
+          <p style="margin: 0; font-size: 0.9em;">💡 <strong>POINT:</strong><br>途中で質問（Would you like to use...等）が出た場合は、<br>すべてデフォルトのまま <strong class="accent">Enterキー</strong> を押してOKです！</p>
+        </div>
+      </section>
+
+      <!-- スライド 6: ステップ2 -->
+      <section>
+        <h3>📦 ステップ2: パッケージ導入</h3>
+        <p>強力なバックエンド・AI・UI用のライブラリを一括インストールします。</p>
+        <pre><code class="bash" data-trim>
+          npm install convex @google/genai lucide-react
+        </code></pre>
+        <div class="box" style="margin-top: 30px;">
+          <ul style="text-align: left; font-size: 0.9em; margin: 0;">
+            <li><strong>convex:</strong> リアルタイム・データベース</li>
+            <li style="margin-top: 15px;"><strong>@google/genai:</strong> Google Gemini を動かすSDK</li>
+            <li style="margin-top: 15px;"><strong>lucide-react:</strong> コピーボタン等に使うモダンなアイコン集</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- スライド 7: ステップ3-1 -->
+      <section>
+        <h3>🚀 ステップ3: Convex の起動</h3>
+        <p>Convex をプロジェクトに接続し、同期を開始します。</p>
+        <pre><code class="bash" data-trim>
+          npx convex dev
+        </code></pre>
+        <ul style="text-align: left; font-size: 0.9em; margin-top: 30px;">
+          <li>ブラウザが立ち上がり、Convexのログイン画面が出ます。</li>
+          <li style="margin-top: 10px;">ログインし、新しいプロジェクト作成に同意します。</li>
+          <li style="margin-top: 10px;">完了すると <code>.env.local</code> と <code>convex/</code> フォルダが作成されます。</li>
+        </ul>
+        <div style="background: rgba(255,82,82,0.15); padding: 15px; border-radius: 12px; margin-top: 30px;">
+          <p style="color: #ff5252; font-weight: bold; margin: 0;">⚠️ このターミナルは開いたまま（動かしたまま）にしてください！</p>
+        </div>
+      </section>
+
+      <!-- スライド 8: ステップ3-2 -->
+      <section>
+        <h3>🔑 ステップ3: APIキーの設定</h3>
+        <p>「新しいターミナルタブ」を開き、<br>Gemini の APIキー をデータベース環境に登録します。</p>
+        <pre><code class="bash" data-trim>
+          cd FOLDERNAME
+          npx convex env set GEMINI_API_KEY <あなたのAPIキー>
+        </code></pre>
+        <div class="box" style="margin-top: 40px;">
+          <p style="text-align: left; font-size: 0.9em; margin: 0; color: #ccc;">
+            ※ ここで設定したキーは Convex のバックエンド環境に保存され、<br>フロントエンドに漏洩することなく安全にAIを呼び出せます。
+          </p>
+        </div>
+      </section>
+
+      <!-- スライド 9: ステップ4 -->
+      <section>
+        <h3>🌐 ステップ4: フロントエンド起動</h3>
+        <p>さらに「新しいターミナルタブ」を開き（フォルダ内で）、<br>開発サーバーを起動します。</p>
+        <pre><code class="bash" data-trim>
+          npm run dev
+        </code></pre>
+        <ul style="text-align: left; margin-top: 30px; font-size: 1.1em;">
+          <li>ブラウザで <code class="accent">http://localhost:3000</code> にアクセス！</li>
+          <li style="margin-top: 20px;">Next.jsの初期画面が表示されれば、<strong>環境構築は完璧です🎉</strong></li>
+        </ul>
+      </section>
+
+      <!-- ★新規 スライド 10: AI Studioとの共同作業 -->
+      <section>
+        <h3>🤖 AI Studio との共同作業</h3>
+        <p style="font-size: 0.9em; margin-bottom: 30px;">ここからは AI を相棒にして、いよいよアプリを作ります！</p>
+        
+        <div style="text-align: left; width: 90%; margin: 0 auto;">
+          <div class="step-box" style="border-left: 8px solid #ffcc00;">
+            <strong style="color: #ffcc00; font-size: 1.1em;">STEP 1：アイデアを伝える</strong><br>
+            <span style="font-size: 0.85em;">「まずはどんなアプリを作りたいか」を AI Studio に具体的に伝えます。</span>
+          </div>
+          
+          <div class="step-box" style="border-left: 8px solid #4CAF50;">
+            <strong style="color: #4CAF50; font-size: 1.1em;">STEP 2：コードを保存する</strong><br>
+            <span style="font-size: 0.85em;">AI Studio が作ってくれたコードを、指定されたフォルダ・ファイル名で保存します。</span>
+          </div>
+
+          <div class="step-box" style="border-left: 8px solid #2196F3;">
+            <strong style="color: #2196F3; font-size: 1.1em;">STEP 3：相談しながら修正</strong><br>
+            <span style="font-size: 0.85em;">プレビュー画面を確認し、「ここの色を変えて」「この機能を追加して」と相談しながらブラッシュアップします。</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ★新規 スライド 11: 公開編へレッツゴー -->
+      <section>
+        <h3>🌍 アプリが完成したら...</h3>
+        <p style="margin-top: 30px; font-size: 1.0em; color: #aaa;">手元のPCでバッチリ動くようになったら、次は本番環境へのデプロイです。</p>
+        
+        <div style="display: flex; justify-content: center; gap: 40px; margin-top: 50px;">
+          <div class="box" style="width: 35%; text-align: center;">
+            <h4 style="margin-top: 0; color: #fff;">1. GitHub</h4>
+            <p style="font-size: 0.85em; color: #ccc;">完成したフォルダ一式を<br>アップロード（push）します。</p>
+          </div>
+          <div class="box" style="width: 35%; text-align: center;">
+            <h4 style="margin-top: 0; color: #f38020;">2. Cloudflare</h4>
+            <p style="font-size: 0.85em; color: #ccc;">GitHubと連携してウェブサイト化。<br>独自ドメインなども設定します。</p>
+          </div>
+        </div>
+
+        <div style="margin-top: 70px;">
+          <a href="deploy.html"><h2 style="color: #ffcc00; font-size: 2.2em; text-shadow: 0 0 20px rgba(255,204,0,0.4);">公開編へレッツゴー！🚀</h2></a>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/reveal.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.3.1/plugin/highlight/highlight.min.js"></script>
+  <script>
+    Reveal.initialize({
+      width: 1360,
+      height: 768,
+      margin: 0.04,
+      
+      hash: true,
+      slideNumber: true,
+      transition: 'slide',
+      plugins:[ RevealHighlight ]
+    });
+  </script>
+</body>
+</html>
